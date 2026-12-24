@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Барлық бейорганика — Тұзақ-квиз (8–11 сынып)</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #162033;
+      --card-2: #0d1626;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --bad: #ef4444;
+      --border: #2c3d57;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #0f3a4a, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 22px 14px;
+    }
+    .app { max-width: 820px; margin: 0 auto; }
+    .top {
+      display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 12px; margin-bottom: 14px;
+    }
+    h1 { margin: 0; font-size: 1.35rem; }
+    .meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 0.9rem; }
+    .pill {
+      background: var(--card); border: 1px solid var(--border);
+      padding: 6px 12px; border-radius: 999px;
+    }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+    }
+    .chip {
+      background: var(--card); border: 1px solid var(--border); color: var(--muted);
+      padding: 6px 12px; border-radius: 999px; cursor: pointer; font-size: 0.86rem;
+    }
+    .chip.active { background: var(--accent); color: #051926; border-color: var(--accent); font-weight: 700; }
+    .bar {
+      height: 8px; background: var(--card); border-radius: 999px;
+      overflow: hidden; margin-bottom: 18px; border: 1px solid var(--border);
+    }
+    .bar > div {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+      transition: width 0.25s ease;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px; box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .q-type {
+      font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.8px;
+      color: var(--accent); margin-bottom: 8px; font-weight: 700;
+    }
+    .q-text { font-size: 1.15rem; line-height: 1.5; margin: 0 0 18px; }
+    .options { display: grid; gap: 10px; }
+    .opt {
+      width: 100%; text-align: left; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 12px; padding: 13px 15px;
+      font-size: 0.98rem; cursor: pointer; display: flex; gap: 12px; align-items: baseline;
+    }
+    .opt:hover:not(:disabled) { border-color: var(--accent); transform: translateY(-1px); }
+    .opt:disabled { cursor: default; }
+    .opt .key { font-weight: 700; color: var(--accent); min-width: 22px; }
+    .opt.ok { border-color: var(--ok); background: rgba(34, 197, 94, 0.14); }
+    .opt.bad { border-color: var(--bad); background: rgba(239, 68, 68, 0.14); }
+    .explain {
+      margin-top: 16px; padding: 13px 15px; border-radius: 12px;
+      background: rgba(11, 17, 32, 0.72); border-left: 4px solid var(--accent);
+      color: #e2e8f0; font-size: 0.94rem; line-height: 1.45; display: none;
+    }
+    .actions {
+      margin-top: 20px; display: flex; justify-content: space-between;
+      align-items: center; gap: 12px; flex-wrap: wrap;
+    }
+    button.btn {
+      background: var(--accent); color: #051926; border: none; border-radius: 10px;
+      padding: 10px 18px; font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    }
+    button.btn.secondary {
+      background: transparent; color: var(--text); border: 1px solid var(--border);
+    }
+    button.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .mistakes { margin-top: 14px; display: grid; gap: 10px; }
+    .m-item {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 14px; font-size: 0.92rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="top">
+      <h1>⚗️ Барлық бейорганика — Тұзақ-квиз</h1>
+      <div class="meta">
+        <span class="pill" id="qCounter">0/0</span>
+        <span class="pill" id="scorePill">Ұпай: 0</span>
+        <span class="pill" id="streakPill">Серия: 0</span>
+      </div>
+    </div>
+
+    <div class="controls" id="groupChips"></div>
+    <div class="bar"><div id="progressBar"></div></div>
+    <div class="card" id="quizCard"></div>
+  </div>
+
+  <script>
+    const RAW_ITEMS = [
+      { g: "Газ/Гидрид/Қышқыл", f: "NH₃ / NH₄OH", n: "Аммиак (3–10% — мүсәтір спирті, 18,5–25% — аммиак суы)", trap: "PH₃ (фосфин)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "PH₃", n: "Фосфин", trap: "NH₃ (аммиак)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "SiH₄", n: "Силан", trap: "AsH₃ (арсин)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "AsH₃", n: "Арсин", trap: "SiH₄ (силан)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "HF", n: "Балқытқыш қышқыл (фторсутек)", trap: "HCl (тұз қышқылы)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "HCl", n: "Тұз қышқылы (хлорсутек)", trap: "HF (балқытқыш қышқыл)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "H₂S", n: "Күкіртсутек қышқылы", trap: "SO₂ (күкіртті газ)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "CO", n: "Иіс газы", trap: "CO₂ (көмірқышқыл газы)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "CO₂", n: "Көмірқышқыл газы, құрғақ мұз", trap: "CO (иіс газы)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "SO₂", n: "Күкіртті газ, Е220 тағамдық қоспасы", trap: "SO₃ (күкірт ангидриді)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "SO₃", n: "Күкірт ангидриді", trap: "H₂SO₄·nSO₃ (олеум)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "N₂O", n: "«Көңілдендіргіш» / шаттандырғыш газ", trap: "NO₂ / NO" },
+      { g: "Газ/Гидрид/Қышқыл", f: "P₂O₅", n: "Фосфор ангидриді", trap: "Ca₃(PO₄)₂ (апатит)" },
+      { g: "Газ/Гидрид/Қышқыл", f: "H₂SO₄·nSO₃", n: "Олеум", trap: "SO₃ (күкірт ангидриді)" },
+
+      { g: "Оксид/Силикат/Минерал", f: "FeO, Fe₂O₃", n: "Темір таты (Fe₂O₃ — гематит, қызыл теміртас)", trap: "Fe₃O₄ (магнетит)" },
+      { g: "Оксид/Силикат/Минерал", f: "Fe₃O₄ (FeO·Fe₂O₃)", n: "Магнетит, темір қағы", trap: "Fe₂O₃ (гематит)" },
+      { g: "Оксид/Силикат/Минерал", f: "Al₂O₃", n: "Корунд, глинозем", trap: "Al₂O₃·nH₂O (боксит)" },
+      { g: "Оксид/Силикат/Минерал", f: "Al₂O₃·nH₂O", n: "Боксит", trap: "Al₂O₃·2SiO₂·2H₂O (каолинит)" },
+      { g: "Оксид/Силикат/Минерал", f: "Al₂O₃·2SiO₂·2H₂O", n: "Каолинит (каолин)", trap: "K₂O·Al₂O₃·6SiO₂ (дала шпаты)" },
+      { g: "Оксид/Силикат/Минерал", f: "K₂O·Al₂O₃·6SiO₂", n: "Дала шпаты, ортоклаз", trap: "K₂O·Al₂O₃·6SiO₂·H₂O (слюда)" },
+      { g: "Оксид/Силикат/Минерал", f: "K₂O·Al₂O₃·6SiO₂·H₂O", n: "Слюда", trap: "Na₂O·Al₂O₃·2SiO₂ (нефелин)" },
+      { g: "Оксид/Силикат/Минерал", f: "Na₂O·Al₂O₃·2SiO₂", n: "Нефелин", trap: "Na₃AlF₆ (криолит)" },
+      { g: "Оксид/Силикат/Минерал", f: "3BeO·Al₂O₃·6SiO₂", n: "Берилл", trap: "3MgO·2H₂O·2SiO₂ (асбест)" },
+      { g: "Оксид/Силикат/Минерал", f: "3MgO·2H₂O·2SiO₂", n: "Асбест", trap: "CaSO₄·2H₂O (ғаныш)" },
+      { g: "Оксид/Силикат/Минерал", f: "SiO₂", n: "Кремнезем (шақпақтас, кварц, құм)", trap: "SiC (карборунд)" },
+      { g: "Оксид/Силикат/Минерал", f: "SnO₂", n: "Касситерит (қалайы тасы)", trap: "SnS₂ (бекалтын)" },
+      { g: "Оксид/Силикат/Минерал", f: "MgO", n: "Күйдірілген магнезия", trap: "MgCO₃ (магнезит)" },
+      { g: "Оксид/Силикат/Минерал", f: "SiC", n: "Карборунд, муассанит", trap: "SiO₂ (кремнезем)" },
+      { g: "Оксид/Силикат/Минерал", f: "CaO", n: "Сөндірілмеген / күйдірілген әк", trap: "Ca(OH)₂ (сөндірілген әк)" },
+      { g: "Оксид/Силикат/Минерал", f: "Ca(OH)₂", n: "Сөндірілген әк (әк суы, әк сүті)", trap: "CaOCl₂ (хлорлы әк)" },
+      { g: "Оксид/Силикат/Минерал", f: "CaOCl₂", n: "Хлорлы әк", trap: "NaCl + NaClO (Жавель суы)" },
+      { g: "Оксид/Силикат/Минерал", f: "KOH", n: "Күйдіргіш калий", trap: "NaOH (күйдіргіш натрий)" },
+      { g: "Оксид/Силикат/Минерал", f: "NaOH", n: "Күйдіргіш натрий / натр, каустикалық сода", trap: "KOH (күйдіргіш калий)" },
+      { g: "Оксид/Силикат/Минерал", f: "Na₂SiO₃, K₂SiO₃", n: "Ерімтал / сұйық шыны, силикат желімі", trap: "SiO₂ (кварц)" },
+
+      { g: "Тұз/Селитра/Купорос", f: "NaCl", n: "Галит, ас тұзы, тас тұзы", trap: "KCl (сильвин)" },
+      { g: "Тұз/Селитра/Купорос", f: "KCl", n: "Сильвин", trap: "NaCl·KCl (сильвинит)" },
+      { g: "Тұз/Селитра/Купорос", f: "NaCl·KCl", n: "Сильвинит", trap: "KCl·MgCl₂·6H₂O (карналлит)" },
+      { g: "Тұз/Селитра/Купорос", f: "KCl·MgCl₂·6H₂O", n: "Карналлит", trap: "KCl·MgSO₄·3H₂O (каинит)" },
+      { g: "Тұз/Селитра/Купорос", f: "KCl·MgSO₄·3H₂O", n: "Каинит", trap: "KCl·MgCl₂·6H₂O (карналлит)" },
+      { g: "Тұз/Селитра/Купорос", f: "MgCl₂", n: "Бишофит", trap: "MgSO₄·7H₂O (ащы тұз)" },
+      { g: "Тұз/Селитра/Купорос", f: "Na₂SO₄·10H₂O", n: "Мирабилит, Глаубер тұзы", trap: "Na₂CO₃ (сода)" },
+      { g: "Тұз/Селитра/Купорос", f: "NaNO₃", n: "Чили селитрасы (натрий селитрасы)", trap: "Na₂B₄O₇·10H₂O (бура)" },
+      { g: "Тұз/Селитра/Купорос", f: "Na₃AlF₆ (AlF₃·3NaF)", n: "Криолит", trap: "CaF₂ (флюорит)" },
+      { g: "Тұз/Селитра/Купорос", f: "Na₂B₄O₇·10H₂O", n: "Бура", trap: "Na₂SO₄·10H₂O (мирабилит)" },
+      { g: "Тұз/Селитра/Купорос", f: "NaCl + NaClO", n: "Жавель суы", trap: "CaOCl₂ (хлорлы әк)" },
+      { g: "Тұз/Селитра/Купорос", f: "Na₂CO₃", n: "Сода", trap: "K₂CO₃ (поташ)" },
+      { g: "Тұз/Селитра/Купорос", f: "K₂CO₃", n: "Поташ", trap: "Na₂CO₃ (сода)" },
+      { g: "Тұз/Селитра/Купорос", f: "MgCO₃", n: "Магнезит", trap: "CaCO₃·MgCO₃ (доломит)" },
+      { g: "Тұз/Селитра/Купорос", f: "CaCO₃", n: "Кальцит, әктас, мәрмәр, бор", trap: "FeCO₃ (сидерит)" },
+      { g: "Тұз/Селитра/Купорос", f: "CaCO₃·MgCO₃", n: "Доломит", trap: "CaCO₃ (кальцит)" },
+      { g: "Тұз/Селитра/Купорос", f: "FeCO₃", n: "Сидерит", trap: "FeS₂ (пирит)" },
+      { g: "Тұз/Селитра/Купорос", f: "PbCO₃", n: "Церуссит (қорғасынның ақ кені)", trap: "PbS (галенит)" },
+      { g: "Тұз/Селитра/Купорос", f: "SrCO₃", n: "Стронцианит", trap: "SrSO₄ (целестин)" },
+      { g: "Тұз/Селитра/Купорос", f: "BaCO₃", n: "Витерит", trap: "BaSO₄ (барит)" },
+      { g: "Тұз/Селитра/Купорос", f: "Ca₃(PO₄)₂", n: "Апатит, фосфорит (фосфорит ұны)", trap: "Ca(H₂PO₄)₂ (қос суперфосфат)" },
+      { g: "Тұз/Селитра/Купорос", f: "Ca(H₂PO₄)₂", n: "Қос суперфосфат", trap: "NH₄H₂PO₄ + (NH₄)₂HPO₄ (аммофос)" },
+      { g: "Тұз/Селитра/Купорос", f: "NH₄H₂PO₄ + (NH₄)₂HPO₄", n: "Аммофос", trap: "Ca(H₂PO₄)₂ (қос суперфосфат)" },
+      { g: "Тұз/Селитра/Купорос", f: "CaF₂", n: "Балқығыш шпат, флюорит", trap: "Na₃AlF₆ (криолит)" },
+      { g: "Тұз/Селитра/Купорос", f: "CaSO₄", n: "Ангидрит", trap: "CaSO₄·2H₂O (ғаныш)" },
+      { g: "Тұз/Селитра/Купорос", f: "CaSO₄·2H₂O", n: "Ғаныш (гипс)", trap: "CaSO₄·0.5H₂O (алебастр)" },
+      { g: "Тұз/Селитра/Купорос", f: "CaSO₄·0.5H₂O", n: "Күйдірілген ғаныш, алебастр", trap: "CaSO₄·2H₂O (гипс)" },
+      { g: "Тұз/Селитра/Купорос", f: "MgSO₄·7H₂O", n: "Ащы теңіз тұзы (ащы тұз)", trap: "MgCl₂ (бишофит)" },
+      { g: "Тұз/Селитра/Купорос", f: "CuSO₄·5H₂O", n: "Мыс купоросы", trap: "FeSO₄·7H₂O (темір купоросы)" },
+      { g: "Тұз/Селитра/Купорос", f: "FeSO₄·7H₂O", n: "Темір купоросы", trap: "CuSO₄·5H₂O (мыс купоросы)" },
+      { g: "Тұз/Селитра/Купорос", f: "SrSO₄", n: "Целестин", trap: "BaSO₄ (барит)" },
+      { g: "Тұз/Селитра/Купорос", f: "BaSO₄", n: "Барит", trap: "SrSO₄ (целестин)" },
+      { g: "Тұз/Селитра/Купорос", f: "PbSO₄", n: "Англезит (қорғасын купоросы)", trap: "PbS (галенит)" },
+      { g: "Тұз/Селитра/Купорос", f: "KMnO₄", n: "Марганцовка", trap: "K₂CO₃ (поташ)" },
+
+      { g: "Сульфид/Изотоп", f: "FeS₂", n: "Пирит (күкірт колчеданы)", trap: "FeCO₃ (сидерит)" },
+      { g: "Сульфид/Изотоп", f: "HgS", n: "Киноварь", trap: "PbS (галенит)" },
+      { g: "Сульфид/Изотоп", f: "PbS", n: "Галенит (қорғасын жылтыры)", trap: "PbSO₄ (англезит)" },
+      { g: "Сульфид/Изотоп", f: "Cu₂(Cu,Fe,Ge,Zn)₂(S,As)₄", n: "Германит", trap: "Ag₈GeS₆ (аргиродит)" },
+      { g: "Сульфид/Изотоп", f: "Ag₈GeS₆", n: "Аргиродит", trap: "Ag₈(Sn,Ce)S₆ (конфильдит)" },
+      { g: "Сульфид/Изотоп", f: "Ag₈(Sn,Ce)S₆", n: "Конфильдит", trap: "Ag₈GeS₆ (аргиродит)" },
+      { g: "Сульфид/Изотоп", f: "Cu₂FeSnS₄", n: "Станин (қорғасын колчеданы)", trap: "SnS₂ (бекалтын)" },
+      { g: "Сульфид/Изотоп", f: "SnS₂", n: "Бекалтын", trap: "SnO₂ (касситерит)" },
+      { g: "Сульфид/Изотоп", f: "O₃", n: "Озон", trap: "CO₂ (құрғақ мұз)" },
+      { g: "Сульфид/Изотоп", f: "¹H, ²H, ³H", n: "Протий, дейтерий, тритий", trap: "O₃ (озон)" }
+    ];
+
+    const GROUPS = ["Барлығы", ...new Set(RAW_ITEMS.map(x => x.g))];
+    let activeGroup = "Барлығы";
+    let deck = [];
+    let idx = 0, score = 0, streak = 0, answered = false;
+    const mistakes = [];
+
+    const shuffle = arr => {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+
+    function buildDeck() {
+      const pool = activeGroup === "Барлығы" ? RAW_ITEMS : RAW_ITEMS.filter(x => x.g === activeGroup);
+      deck = shuffle(pool).map(item => {
+        const askFormula = Math.random() < 0.5;
+        const others = shuffle(RAW_ITEMS.filter(x => x.n !== item.n));
+        const distractors = [];
+        const trapToken = item.trap.split(" ")[0];
+        const trapMatch = RAW_ITEMS.find(x => x.f.includes(trapToken) && x.n !== item.n);
+        if (trapMatch) distractors.push(trapMatch);
+        for (const o of others) {
+          if (distractors.length === 3) break;
+          if (!distractors.some(d => d.n === o.n)) distractors.push(o);
+        }
+        const optsRaw = shuffle([item, ...distractors]);
+        return {
+          g: item.g,
+          q: askFormula
+            ? `«${item.n}» қосылысының формуласы қайсы?`
+            : `«${item.f}» формуласына сәйкес қосылысты тап:`,
+          opts: optsRaw.map(o => askFormula ? o.f : o.n),
+          ans: optsRaw.findIndex(o => o.n === item.n),
+          exp: `${item.f} — ${item.n}. Жиі шатасатын тұзақ: ${item.trap}.`
+        };
+      });
+      idx = 0; score = 0; streak = 0; mistakes.length = 0;
+      renderChips();
+      renderQuestion();
+    }
+
+    function renderChips() {
+      const wrap = document.getElementById("groupChips");
+      wrap.innerHTML = GROUPS.map(g =>
+        `<button class="chip ${g === activeGroup ? "active" : ""}" data-g="${g}">${g}</button>`
+      ).join("");
+      wrap.querySelectorAll(".chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          activeGroup = btn.dataset.g;
+          buildDeck();
+        });
+      });
+    }
+
+    function updateHud() {
+      document.getElementById("qCounter").textContent = `${Math.min(idx + 1, deck.length)}/${deck.length}`;
+      document.getElementById("scorePill").textContent = `Ұпай: ${score}`;
+      document.getElementById("streakPill").textContent = `Серия: ${streak}`;
+      document.getElementById("progressBar").style.width = `${(idx / deck.length) * 100}%`;
+    }
+
+    function renderQuestion() {
+      answered = false;
+      updateHud();
+      const item = deck[idx];
+      const keys = ["A", "B", "C", "D"];
+      document.getElementById("quizCard").innerHTML = `
+        <div class="q-type">${item.g}</div>
+        <p class="q-text">${idx + 1}. ${item.q}</p>
+        <div class="options">
+          ${item.opts.map((opt, i) => `
+            <button class="opt" data-i="${i}">
+              <span class="key">${keys[i]}</span><span>${opt}</span>
+            </button>
+          `).join("")}
+        </div>
+        <div class="explain" id="explainBox">${item.exp}</div>
+        <div class="actions">
+          <button class="btn secondary" id="restartBtn" type="button">Қайта араластыру</button>
+          <button class="btn" id="nextBtn" type="button" disabled>
+            ${idx === deck.length - 1 ? "Нәтиже" : "Келесі"}
+          </button>
+        </div>
+      `;
+      document.querySelectorAll(".opt").forEach(b => b.addEventListener("click", () => answer(Number(b.dataset.i))));
+      document.getElementById("nextBtn").addEventListener("click", () => {
+        idx++;
+        idx < deck.length ? renderQuestion() : renderSummary();
+      });
+      document.getElementById("restartBtn").addEventListener("click", buildDeck);
+    }
+
+    function answer(choice) {
+      if (answered) return;
+      answered = true;
+      const item = deck[idx];
+      document.querySelectorAll(".opt").forEach((b, i) => {
+        b.disabled = true;
+        if (i === item.ans) b.classList.add("ok");
+        if (i === choice && choice !== item.ans) b.classList.add("bad");
+      });
+      if (choice === item.ans) { score++; streak++; }
+      else {
+        streak = 0;
+        mistakes.push({ q: item.q, yours: item.opts[choice], right: item.opts[item.ans], exp: item.exp });
+      }
+      document.getElementById("explainBox").style.display = "block";
+      document.getElementById("nextBtn").disabled = false;
+      updateHud();
+    }
+
+    function renderSummary() {
+      document.getElementById("progressBar").style.width = "100%";
+      const pct = Math.round((score / deck.length) * 100);
+      document.getElementById("quizCard").innerHTML = `
+        <h2>Нәтиже: ${score} / ${deck.length} (${pct}%)</h2>
+        ${mistakes.length ? `
+          <div class="mistakes">
+            ${mistakes.map(m => `
+              <div class="m-item">
+                <div><strong>${m.q}</strong></div>
+                <div>Сенің жауабың: <span style="color:#f87171">${m.yours}</span></div>
+                <div>Дұрысы: <span style="color:#4ade80">${m.right}</span></div>
+                <div style="color:#94a3b8;margin-top:4px">${m.exp}</div>
+              </div>
+            `).join("")}
+          </div>
+        ` : "<p>Қате жоқ!</p>"}
+        <div class="actions">
+          <button class="btn" id="againBtn" type="button">Қайта бастау</button>
+        </div>
+      `;
+      document.getElementById("againBtn").addEventListener("click", buildDeck);
+    }
+
+    buildDeck();
+  </script>
+</body>
+</html>
